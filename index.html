@@ -312,6 +312,19 @@ const FOOTBALL_LEAGUES = [
   { slug:'fra.1',          label:'Ligue 1',          dated:false },
 ];
 
+/* Clubs to always pull, regardless of whether they're on today's slate.
+   The league feeds above only return the current day's fixtures (except the
+   World Cup), so Barcelona disappears on any day La Liga isn't playing — and
+   MLS isn't in the list at all, so Inter Miami never appeared. These sources
+   scan a date window and keep ONLY fixtures involving the clubs named here,
+   so the grid doesn't fill up with every La Liga and MLS game. */
+const FOLLOWED_CLUBS = [
+  { slug:'esp.1',          label:'La Liga',          match:['barcelona'] },
+  { slug:'uefa.champions', label:'Champions League', match:['barcelona'] },
+  { slug:'usa.1',          label:'MLS',              match:['inter miami','miami'] },
+];
+const FOLLOWED_BACK = 2, FOLLOWED_AHEAD = 10;
+
 let events = [];
 let adminMode = false;
 let asciiMode = false;
@@ -451,6 +464,42 @@ function normalizeEspnEvent(e, leagueLabel){
   };
 }
 
+/* Does either side of this ESPN fixture match one of the club search terms?
+   Checks several name fields because ESPN isn't consistent about which one
+   carries the club's common name. */
+function eventHasClub(e, terms){
+  const comp = e.competitions && e.competitions[0];
+  if(!comp || !Array.isArray(comp.competitors)) return false;
+  return comp.competitors.some(c => {
+    const t = c.team || {};
+    const fields = [t.displayName, t.shortDisplayName, t.name, t.location, t.abbreviation, t.slug];
+    return fields.some(f => f && terms.some(term => String(f).toLowerCase().includes(term)));
+  });
+}
+
+async function fetchFollowedClubs(out){
+  const dates = [];
+  for(let i=-FOLLOWED_BACK; i<=FOLLOWED_AHEAD; i++) dates.push(ymd(i));
+  await Promise.all(FOLLOWED_CLUBS.map(async src => {
+    try{
+      const results = await Promise.all(dates.map(d =>
+        fetchJson(`https://site.api.espn.com/apis/site/v2/sports/soccer/${src.slug}/scoreboard?dates=${d}`).catch(()=>null)
+      ));
+      if(results.every(r => r === null)) throw new Error('all dated requests failed');
+      results.forEach(r => {
+        if(r && Array.isArray(r.events)){
+          r.events.forEach(e => {
+            if(!eventHasClub(e, src.match)) return;
+            const n = normalizeEspnEvent(e, src.label);
+            if(n) out.push(n);
+          });
+        }
+      });
+      lastFetchOk++;
+    } catch(err){ lastFetchErr++; console.warn('followed club source failed:', src.slug, err); }
+  }));
+}
+
 async function fetchFootball(){
   const out = [];
   const offSeasonNotes = [];
@@ -482,6 +531,9 @@ async function fetchFootball(){
       lastFetchOk++;
     } catch(err){ lastFetchErr++; console.warn('football source failed:', src.slug, err); }
   }));
+  // pulled after the leagues so the dedupe below collapses any fixture that
+  // both a league feed and a followed-club scan returned
+  await fetchFollowedClubs(out);
   const seen = new Set(); const deduped = [];
   out.forEach(e => { if(!seen.has(e.id)){ seen.add(e.id); deduped.push(e); } });
   return deduped.concat(offSeasonNotes);
