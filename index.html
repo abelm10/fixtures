@@ -252,7 +252,7 @@
       <div class="header-actions">
         <button id="refreshBtn"><span class="spin-icon">↻</span> refresh</button>
         <button id="asciiBtn">ascii: <span id="asciiState">off</span></button>
-        <button id="cmdkBtn">⌘K</button>
+        <button id="cmdkBtn">⌘/Ctrl+K</button>
         <button id="adminBtn">admin: <span id="adminState">off</span></button>
       </div>
     </header>
@@ -739,7 +739,7 @@ function renderFeatured(){
   const pinned = events.filter(e => e.pinned).sort((a,b)=> new Date(a.start||0) - new Date(b.start||0));
   document.getElementById('featCount').textContent = `${pinned.length} pinned`;
   if(pinned.length === 0){
-    rail.innerHTML = `<div class="empty-state">no pinned fixtures — enable admin mode and pin one below.</div>`;
+    rail.innerHTML = `<div class="empty-state">enable admin mode to pin games</div>`;
     return;
   }
   rail.innerHTML = pinned.map(ev => {
