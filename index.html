@@ -30,6 +30,11 @@
     -webkit-mask-image: radial-gradient(circle 220px at var(--mx) var(--my), black 0%, transparent 100%);
     mask-image: radial-gradient(circle 220px at var(--mx) var(--my), black 0%, transparent 100%);
   }
+  .logo-img{
+    height:48px;
+    width:auto;
+    display:block;
+}
   .bg-orb{ position:fixed; z-index:0; pointer-events:none; width:480px; height:480px; border-radius:50%;
     background:radial-gradient(circle, rgba(124,58,237,0.16), transparent 70%); top:-200px; right:-120px; filter:blur(20px);
     transform: translate(var(--ox), var(--oy)); will-change: transform; }
@@ -225,9 +230,18 @@
 
   <div class="topbar">
     <header>
+      <!-- 
+
       <div class="logo" id="logoBtn" title="click me">
         <div class="logo-prompt">fixtures<span class="cursor"></span></div>
       </div>
+      -->
+      <div class="logo" id="logoBtn" title="Fixtures">
+    <img src="fixtures.jpg" alt="Fixtures Logo" class="logo-img">
+</div>
+
+
+
       <div class="nav-tabs" id="navTabs">
         <button class="tab-btn active" data-filter="all">all</button>
         <button class="tab-btn" data-filter="football">football</button>
@@ -654,7 +668,7 @@ async function loadAll(showToastMsg, isFirst){
     if(isFirst){ bootLine.style.display = 'none'; document.getElementById('statusBar').style.display = 'flex'; }
     document.getElementById('statusDot').className = 'status-dot';
     document.getElementById('statusText').textContent =
-      `live · ${lastFetchOk} source${lastFetchOk===1?'':'s'} ok${lastFetchErr?`, ${lastFetchErr} unavailable`:''} · updated ${new Date().toLocaleTimeString()}`;
+      `live · ${lastFetchOk} source${lastFetchOk===1?'':'s'} ok${lastFetchErr?`, ${lastFetchErr} unavailable`:''} · updated ${new Date().toLocaleTimeString()} - wait for all 12 sourced to be loaded`;
     renderAll();
     if(showToastMsg) showToast(showToastMsg);
   } catch(err){
